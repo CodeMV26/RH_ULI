@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#1c212a">
-    <title>RH_ULI Tabulati Macello v2.2.0</title>
+    <title>RH_ULI Tabulati Macello v2.3.0</title>
     <!-- Librerie esterne: lettura delle foto (Tesseract) e creazione PDF (jsPDF) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -48,24 +48,39 @@
         .grid-2, .grid-3 { display: grid; gap: 8px; margin-bottom: 8px; }
         .grid-2 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
         .grid-3 { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); }
-        .fld, .mini { display: block; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
-        .in { display: block; width: 100%; min-width: 0; max-width: 100%; margin-top: 4px; padding: 10px 8px; font-size: 16px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; -webkit-appearance: none; appearance: none; }
+        .fld { display: flex; flex-direction: column; justify-content: flex-end; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
+        .fld > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .in { display: block; width: 100%; min-width: 0; max-width: 100%; height: 46px; margin-top: 4px; padding: 0 8px; font-size: 16px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; -webkit-appearance: none; appearance: none; }
         .in:focus { outline: none; border-color: var(--orange); }
         .in.guess { border-color: var(--warn); background: #4a3f24; }
         .in.missing { border: 2px solid var(--ko); background: #4a2c33; }
-        input[type="date"].in { min-height: 44px; line-height: 22px; }
+        input[type="date"].in { line-height: 46px; }
         input[type="date"]::-webkit-date-and-time-value { text-align: left; }
         ::placeholder { color: #7f8899; }
 
-        /* Capi */
-        .capo { background: var(--field); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
-        .capo-top { display: grid; grid-template-columns: 22px 72px minmax(0,1fr) 40px; gap: 6px; align-items: end; }
-        .capo-top .in { margin-top: 0; }
-        .capo-n { color: var(--yellow); font-weight: 700; font-size: 15px; text-align: center; padding-bottom: 10px; }
-        .capo-bot { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; margin-top: 8px; }
-        .capo .in { background: var(--card); }
-        .capo .in.guess { background: #4a3f24; }
-        .capo-chk { font-size: 13px; margin-top: 6px; }
+        /* Tabella capi (stesse colonne del PDF) */
+        .grid-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 10px; background: var(--field); border-radius: 8px; overflow: hidden; }
+        .grid-table th { background: #1c212a; color: var(--muted); font-weight: 700; font-size: 9px; padding: 5px 2px; text-align: center; vertical-align: bottom; line-height: 1.15; word-break: break-word; }
+        .grid-table td { padding: 6px 1px; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; line-height: 1.25; word-break: break-word; }
+        .grid-table td.r { text-align: right; white-space: nowrap; }
+        .grid-table tr.tot td { font-size: 9px; }
+        .grid-table td.aur { word-break: break-all; }
+        .grid-table td.calc { text-align: center; color: var(--muted); font-size: 9px; }
+        .grid-table td.hl { color: var(--yellow); font-weight: 700; }
+        .grid-table td.ed { color: #fff; text-decoration: underline dotted #7f8899; cursor: pointer; }
+        .grid-table td.num { text-align: center; color: var(--muted); cursor: pointer; }
+        .grid-table td.guess-c { color: var(--warn); }
+        .grid-table tr.r-ko td { background: #4a2c33; }
+        .grid-table tr.r-warn td { background: #4a3f24; }
+        .grid-table tr.tot td { background: #1c212a; font-weight: 700; color: #fff; }
+        .grid-table .nil { color: var(--ko); font-weight: 700; }
+        @media (min-width: 700px) {
+            .grid-table { font-size: 13px; }
+            .grid-table th { font-size: 11px; padding: 6px 4px; }
+            .grid-table td { padding: 7px 4px; }
+            .grid-table tr.tot td { font-size: 13px; }
+            .grid-table td.calc { font-size: 12px; }
+        }
 
         /* Controlli */
         .checks { font-size: 14px; line-height: 1.6; margin: 6px 0 12px 0; }
@@ -123,13 +138,13 @@
             <button class="btn btn-danger" style="margin-top:12px; margin-bottom:0;" onclick="tabClearAll()">🗑️ Elimina tutti i tabulati salvati</button>
         </div>
 
-        <div class="version-footer">RH_ULI Tabulati Macello - Versione 2.2.0</div>
+        <div class="version-footer">RH_ULI Tabulati Macello - Versione 2.3.0</div>
     </div>
 
     <script>
 
         /* =====================================================================
-           RH_ULI Tabulati Macello v2.2.0
+           RH_ULI Tabulati Macello v2.3.0
            Foto del tabulato -> lettura automatica -> controllo (salvataggio automatico) -> PDF
            ===================================================================== */
         let tabSaved = [];          // tabulati salvati
@@ -208,49 +223,78 @@
             if (!tabCurrent) { ed.style.display = 'none'; ed.innerHTML = ''; return; }
             const t = tabCurrent;
             const v = x => (x === null || x === undefined) ? '' : tabFmt(x, 2);
-            let rowsHtml = '';
-            t.rows.forEach((r, i) => {
-                rowsHtml += `
-                <div class="capo">
-                    <div class="capo-top">
-                        <span class="capo-n">${i + 1}</span>
-                        <input class="in" value="${tabEsc(r.clas)}" placeholder="CLAS" oninput="tabSetRow(${i},'clas',this.value)">
-                        <input class="in" value="${tabEsc(r.aur)}" placeholder="Auricolare" oninput="tabSetRow(${i},'aur',this.value)">
-                        <button class="icon-btn danger" onclick="tabDelRow(${i})" aria-label="Elimina riga">🗑️</button>
-                    </div>
-                    <div class="capo-bot">
-                        <label class="mini">PES_M (kg)<input class="in" inputmode="decimal" value="${v(r.m)}" oninput="tabSetRow(${i},'m',this.value)"></label>
-                        <label class="mini">PES_C (kg)<input id="tab-c-${i}" class="in${r.cGuess ? ' guess' : ''}" inputmode="decimal" value="${v(r.c)}" oninput="tabSetRow(${i},'c',this.value)"></label>
-                    </div>
-                    <div id="tab-chk-${i}" class="capo-chk"></div>
-                </div>`;
-            });
             ed.innerHTML = `
                 <div class="card-title">🔎 Controlla i dati letti</div>
                 <p class="hint">Confronta i numeri con il foglio e correggi quelli sbagliati. Ogni modifica viene salvata subito. I controlli in fondo diventano verdi quando i dati tornano con i totali stampati.</p>
                 ${tabPhotoUrl ? `<details class="det"><summary>📷 Mostra la foto per il confronto</summary><img src="${tabPhotoUrl}" class="photo"></details>` : ''}
                 <div class="grid-2">
-                    <label class="fld">Data del tabulato<input type="date" class="in" value="${tabEsc(t.data)}" onchange="tabSetField('data',this.value)" oninput="tabSetField('data',this.value)"></label>
-                    <label class="fld">Nota (es. Bis)<input class="in" value="${tabEsc(t.nota)}" oninput="tabSetField('nota',this.value)"></label>
+                    <label class="fld"><span>Data</span><input type="date" class="in" value="${tabEsc(t.data)}" onchange="tabSetField('data',this.value)" oninput="tabSetField('data',this.value)"></label>
+                    <label class="fld"><span>Nota (es. Bis)</span><input class="in" value="${tabEsc(t.nota)}" oninput="tabSetField('nota',this.value)"></label>
                 </div>
                 <div class="grid-3">
-                    <label class="fld">Peso partenza (kg)<input id="tab-f-partenza" class="in${t.partenza === null ? ' missing' : ''}" inputmode="decimal" value="${v(t.partenza)}" oninput="tabSetField('partenza',this.value)"></label>
-                    <label class="fld">Peso arrivo (kg)<input id="tab-f-arrivo" class="in${t.arrivo === null ? ' missing' : ''}" inputmode="decimal" value="${v(t.arrivo)}" oninput="tabSetField('arrivo',this.value)"></label>
-                    <label class="fld">Resa % stampata<input class="in" inputmode="decimal" value="${v(t.resa)}" oninput="tabSetField('resa',this.value)"></label>
+                    <label class="fld"><span>Partenza kg</span><input id="tab-f-partenza" class="in${t.partenza === null ? ' missing' : ''}" inputmode="decimal" value="${v(t.partenza)}" oninput="tabSetField('partenza',this.value)"></label>
+                    <label class="fld"><span>Arrivo kg</span><input id="tab-f-arrivo" class="in${t.arrivo === null ? ' missing' : ''}" inputmode="decimal" value="${v(t.arrivo)}" oninput="tabSetField('arrivo',this.value)"></label>
+                    <label class="fld"><span>Resa stamp. %</span><input class="in" inputmode="decimal" value="${v(t.resa)}" oninput="tabSetField('resa',this.value)"></label>
                 </div>
                 <div class="grid-2">
-                    <label class="fld">Totale PES_M stampato<input class="in" inputmode="decimal" value="${v(t.totM)}" oninput="tabSetField('totM',this.value)"></label>
-                    <label class="fld">Totale PES_C stampato<input class="in" inputmode="decimal" value="${v(t.totC)}" oninput="tabSetField('totC',this.value)"></label>
+                    <label class="fld"><span>Tot. PES_M stampato</span><input class="in" inputmode="decimal" value="${v(t.totM)}" oninput="tabSetField('totM',this.value)"></label>
+                    <label class="fld"><span>Tot. PES_C stampato</span><input class="in" inputmode="decimal" value="${v(t.totC)}" oninput="tabSetField('totC',this.value)"></label>
                 </div>
                 <div class="section-title">Capi della partita</div>
-                ${rowsHtml}
+                <p class="hint" style="margin-bottom:8px;">Tocca un valore per correggerlo; tocca il numero della riga per eliminarla. Le righe in rosso sono da controllare. Ruotando l'iPhone in orizzontale la tabella è più grande.</p>
+                <div id="tab-rows"></div>
                 <div id="tab-checks" class="checks"></div>
                 <button class="btn btn-secondary" onclick="tabClose()">✔️ Chiudi</button>
                 ${tabRawText ? `<details class="det small"><summary>Testo letto dalla foto (per controllo)</summary><pre>${tabEsc(tabRawText)}</pre></details>` : ''}
             `;
             ed.style.display = 'block';
+            tabRenderRows();
             tabUpdateChecks();
             ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function tabRenderRows() {
+            const box = document.getElementById('tab-rows');
+            const t = tabCurrent; if (!box || !t) return;
+            const p = t.partenza, a = t.arrivo;
+            const sc = t.rows.reduce((x, r) => x + (r.c || 0), 0);
+            const sm = t.rows.reduce((x, r) => x + (r.m || 0), 0);
+            const cell = (i, f, txt, cls) => `<td class="ed${cls ? ' ' + cls : ''}" onclick="tabEditCell(${i},'${f}')">${txt === '' ? '<span class="nil">?</span>' : tabEsc(txt)}</td>`;
+            let h = `<table class="grid-table"><colgroup>
+                <col style="width:4%"><col style="width:9%"><col style="width:15%"><col style="width:8%"><col style="width:8%">
+                <col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:14%">
+            </colgroup><thead><tr>
+                <th>#</th><th>CLAS</th><th>Auricolare</th><th>PES_M</th><th>PES_C</th>
+                <th>Calcolo partenza</th><th>Partenza stimato kg</th><th>Calcolo arrivo</th><th>Arrivo stimato kg</th>
+            </tr></thead><tbody>`;
+            t.rows.forEach((r, i) => {
+                const st = tabRowStatus(r);
+                const ok = (p && r.c !== null && sc), okA = (a && r.c !== null && sc);
+                h += `<tr class="${st.ok ? (st.warn ? 'r-warn' : '') : 'r-ko'}">
+                    <td class="num" onclick="tabDelRow(${i})">${i + 1}</td>
+                    ${cell(i, 'clas', r.clas || '')}
+                    ${cell(i, 'aur', r.aur || '', 'aur')}
+                    ${cell(i, 'm', r.m === null ? '' : tabFmt(r.m, 0), 'r')}
+                    ${cell(i, 'c', r.c === null ? '' : tabFmt(r.c, 0), 'r' + (r.cGuess ? ' guess-c' : ''))}
+                    <td class="calc">${ok ? `${tabFmtI(r.c)} × ${tabFmtI(p)} ÷ ${tabFmtI(sc)}` : '–'}</td>
+                    <td class="r hl">${ok ? tabFmt(r.c * p / sc) : '–'}</td>
+                    <td class="calc">${okA ? `${tabFmtI(r.c)} × ${tabFmtI(a)} ÷ ${tabFmtI(sc)}` : '–'}</td>
+                    <td class="r hl">${okA ? tabFmt(r.c * a / sc) : '–'}</td>
+                </tr>`;
+            });
+            h += `<tr class="tot"><td></td><td colspan="2">Totale</td><td class="r">${tabFmt(sm, 0)}</td><td class="r">${tabFmt(sc, 0)}</td>
+                <td></td><td class="r">${p ? tabFmt(p) : '–'}</td><td></td><td class="r">${a ? tabFmt(a) : '–'}</td></tr>`;
+            h += `</tbody></table>`;
+            box.innerHTML = h;
+        }
+
+        function tabEditCell(i, f) {
+            const r = tabCurrent.rows[i];
+            const names = { clas: 'CLAS', aur: 'Auricolare', m: 'PES_M (kg)', c: 'PES_C (kg)' };
+            const cur = (f === 'm' || f === 'c') ? (r[f] === null ? '' : tabFmt(r[f], 0)) : (r[f] || '');
+            const val = prompt(`Capo ${i + 1} – ${names[f]}:`, cur);
+            if (val === null) return;
+            tabSetRow(i, f, val);
         }
 
         function tabSetField(f, val) {
@@ -260,6 +304,7 @@
             const el = document.getElementById('tab-f-' + f);
             if (el) el.classList.toggle('missing', tabCurrent[f] === null);
             tabStore();
+            tabRenderRows();
             tabUpdateChecks();
             tabRenderList();
         }
@@ -269,10 +314,12 @@
             else if (f === 'aur') r.aur = val.trim().toUpperCase().replace(/\s/g, '');
             else {
                 r[f] = tabNum(val);
-                if (f === 'c') { r.cGuess = false; const el = document.getElementById('tab-c-' + i); if (el) el.classList.remove('guess'); }
+                if (f === 'c') r.cGuess = false;
             }
             tabStore();
+            tabRenderRows();
             tabUpdateChecks();
+            tabRenderList();
         }
         function tabDelRow(i) {
             if (!confirm("Eliminare il capo n. " + (i + 1) + "?")) return;
@@ -284,10 +331,6 @@
 
         function tabUpdateChecks() {
             const t = tabCurrent; if (!t) return;
-            t.rows.forEach((r, i) => {
-                const el = document.getElementById('tab-chk-' + i);
-                if (el) { const s = tabRowStatus(r); el.innerHTML = s.msg; el.className = 'capo-chk ' + (s.ok ? (s.warn ? 'warn' : 'ok') : 'ko'); }
-            });
             const sumM = t.rows.reduce((a, r) => a + (r.m || 0), 0);
             const sumC = t.rows.reduce((a, r) => a + (r.c || 0), 0);
             const line = (ok, text) => `<div class="${ok === null ? 'warn' : (ok ? 'ok' : 'ko')}">${ok === null ? '⚠️' : (ok ? '✅' : '❌')} ${text}</div>`;
@@ -298,7 +341,8 @@
             h += t.totC === null ? line(null, `Somma PES_C: ${tabFmt(sumC)} kg (totale stampato non inserito)`)
                 : line(Math.abs(sumC - t.totC) < 0.005, `Somma PES_C: ${tabFmt(sumC)} kg – stampato: ${tabFmt(t.totC)} kg`);
             const bad = t.rows.filter(r => !tabRowStatus(r).ok).length;
-            h += line(bad === 0, bad === 0 ? 'Tutte le righe sono coerenti (PES_C = PES_M − 2%)' : `${bad} righe da correggere`);
+            h += line(bad === 0, bad === 0 ? 'Tutte le righe sono coerenti (PES_C = PES_M − 2%)' : `${bad} righe da correggere:`);
+            t.rows.forEach((r, i) => { const st = tabRowStatus(r); if (st.msg !== '✅') h += `<div class="${st.ok ? 'warn' : 'ko'}" style="padding-left:22px;font-weight:400;">Riga ${i + 1}: ${st.msg.replace(/^\S+\s/, '')}</div>`; });
             if (!t.data) h += line(null, 'Inserisci la data del tabulato');
             if (t.partenza === null) h += line(false, 'Peso partenza mancante: scrivilo nel campo rosso in alto, altrimenti il peso vivo alla partenza non si può calcolare');
             if (t.arrivo === null) h += line(false, 'Peso arrivo mancante: scrivilo nel campo rosso in alto, altrimenti il peso vivo all\'arrivo non si può calcolare');
