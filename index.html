@@ -2,115 +2,362 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>RH_ULI Tabulati Macello v2.0.0</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1c212a">
+    <title>RH_ULI Tabulati Macello v2.1.0</title>
     <!-- Librerie esterne: lettura delle foto (Tesseract) e creazione PDF (jsPDF) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <style>
-        :root { --primary: #7c3aed; --bg: #f1f5f9; --text: #0f172a; --border: #cbd5e1; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 12px; box-sizing: border-box; }
+        :root {
+            --bg: #2b313c;        /* sfondo pagina */
+            --bar: #1c212a;       /* barra in alto */
+            --card: #3d4554;      /* schede */
+            --field: #2b313c;     /* campi */
+            --line: #4f5869;      /* bordi */
+            --text: #ffffff;
+            --muted: #aab3c2;
+            --orange: #f26b1d;    /* colore principale */
+            --yellow: #e8f53b;    /* etichette in evidenza */
+            --ok: #4ade80; --ko: #f87171; --warn: #fbbf24;
+        }
+        * { box-sizing: border-box; }
+        html, body { overflow-x: hidden; max-width: 100%; background: var(--bg); }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0 0 30px 0; -webkit-text-size-adjust: 100%; }
 
-        /* Intestazione */
-        .app-header { background: #7c3aed; color: white; border-radius: 10px; padding: 12px; margin-bottom: 12px; text-align: center; font-size: 17px; font-weight: bold; }
-
-        /* Pulsanti */
-        .btn { background: var(--primary); color: white; border: none; padding: 14px; border-radius: 8px; font-size: 15px; font-weight: bold; width: 100%; display: block; text-align: center; box-sizing: border-box; margin-bottom: 8px; cursor: pointer; -webkit-appearance: none; }
-        .btn-success { background: #16a34a; }
-        .btn-secondary { background: #475569; }
-        .btn-danger { background: #dc2626; color: white; border: none; border-radius: 6px; cursor: pointer; padding: 6px 10px; font-size: 12px; width: auto; display: inline-block; -webkit-appearance: none; }
-        .btn-edit { background: #ea580c; color: white; border: none; border-radius: 6px; cursor: pointer; padding: 6px 10px; font-size: 12px; width: auto; display: inline-block; -webkit-appearance: none; }
+        /* Barra in alto */
+        .top-bar { background: var(--bar); padding: calc(env(safe-area-inset-top) + 14px) 16px 0 16px; position: sticky; top: 0; z-index: 50; }
+        .top-title { font-size: 20px; font-weight: 600; display: inline-block; padding-bottom: 10px; border-bottom: 4px solid var(--orange); border-radius: 2px; }
+        .wrap { padding: 14px 12px; }
 
         /* Schede */
-        .item-card { background: white; padding: 16px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 16px; border: 1px solid #e2e8f0; }
-        .section-title { font-size: 11px; font-weight: bold; color: #64748b; text-transform: uppercase; margin: 10px 0 4px 0; letter-spacing: 0.5px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+        .card { background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+        .card-title { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
+        .hint { font-size: 14px; color: var(--muted); margin: 0 0 12px 0; line-height: 1.4; }
+        .section-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin: 14px 0 8px 0; }
+
+        /* Pulsanti */
+        .btn { display: block; width: 100%; border: none; border-radius: 10px; padding: 14px; font-size: 16px; font-weight: 700; color: #fff; background: var(--orange); text-align: center; cursor: pointer; margin-bottom: 8px; -webkit-appearance: none; }
+        .btn-secondary { background: #556070; }
+        .btn-danger { background: transparent; color: var(--ko); border: 1px solid var(--ko); font-size: 14px; padding: 11px; }
+        .icon-btn { border: none; background: #556070; color: #fff; border-radius: 8px; height: 40px; width: 40px; font-size: 16px; cursor: pointer; flex: none; -webkit-appearance: none; }
+        .icon-btn.danger { background: #5b3a43; }
 
         /* Campi */
-        .form-group { margin-bottom: 4px; }
-        .form-group label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; color: #475569; }
-        .form-input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 15px; box-sizing: border-box; background: #fff; }
+        .grid-2, .grid-3 { display: grid; gap: 8px; margin-bottom: 8px; }
+        .grid-2 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+        .grid-3 { grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); }
+        .fld, .mini { display: block; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
+        .in { display: block; width: 100%; min-width: 0; max-width: 100%; margin-top: 4px; padding: 10px 8px; font-size: 16px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; -webkit-appearance: none; appearance: none; }
+        .in:focus { outline: none; border-color: var(--orange); }
+        .in.guess { border-color: var(--warn); background: #4a3f24; }
+        input[type="date"].in { min-height: 44px; line-height: 22px; }
+        input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+        ::placeholder { color: #7f8899; }
 
-        /* Tabelle */
-        .db-table-wrapper { overflow-x: auto; background: white; border-radius: 8px; border: 1px solid #cbd5e1; }
-        .db-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
-        .db-table th, .db-table td { padding: 10px; border-bottom: 1px solid #e2e8f0; }
-        .db-table th { background: #e2e8f0; font-weight: bold; }
-        .text-center { text-align: center; }
+        /* Capi */
+        .capo { background: var(--field); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+        .capo-top { display: grid; grid-template-columns: 22px 72px minmax(0,1fr) 40px; gap: 6px; align-items: end; }
+        .capo-top .in { margin-top: 0; }
+        .capo-n { color: var(--yellow); font-weight: 700; font-size: 15px; text-align: center; padding-bottom: 10px; }
+        .capo-bot { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; margin-top: 8px; }
+        .capo .in { background: var(--card); }
+        .capo .in.guess { background: #4a3f24; }
+        .capo-chk { font-size: 13px; margin-top: 6px; }
 
-        /* Modulo Tabulati Macello */
-        .tab-in { width: 100%; padding: 7px 4px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 14px; box-sizing: border-box; text-align: center; background: #fff; }
-        .tab-in.tab-guess { background: #ffedd5; border-color: #fb923c; }
-        .tab-table th, .tab-table td { padding: 5px 4px; }
-        .tab-list-table { font-size: 12px; }
-        .tab-list-table th, .tab-list-table td { padding: 8px 4px; }
-        .tab-list-table .btn-edit, .tab-list-table .btn-danger { padding: 5px 7px; }
-        .tab-checks { margin-top: 10px; font-size: 13px; line-height: 1.6; }
-        .ok { color: #16a34a; font-weight: bold; }
-        .ko { color: #dc2626; font-weight: bold; }
-        .warn { color: #ea580c; font-weight: bold; }
-        .tab-progress { background: #e2e8f0; border-radius: 6px; height: 12px; overflow: hidden; margin: 8px 0; }
-        .tab-progress-bar { background: #7c3aed; height: 100%; width: 0%; transition: width 0.2s; }
+        /* Controlli */
+        .checks { font-size: 14px; line-height: 1.6; margin: 6px 0 12px 0; }
+        .ok { color: var(--ok); font-weight: 600; }
+        .ko { color: var(--ko); font-weight: 600; }
+        .warn { color: var(--warn); font-weight: 600; }
 
-        .version-footer { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 40px; margin-bottom: 15px; font-weight: bold; }
+        /* Elenco tabulati salvati */
+        .list-item { display: flex; align-items: center; gap: 8px; background: var(--field); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+        .list-item.open { outline: 2px solid var(--orange); }
+        .li-main { flex: 1; min-width: 0; cursor: pointer; }
+        .li-title { font-size: 16px; font-weight: 700; }
+        .li-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+        .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; margin-left: 4px; vertical-align: middle; }
+        .ok-b { background: var(--yellow); color: #1c212a; }
+        .ko-b { background: var(--ko); color: #1c212a; }
+        .empty { text-align: center; color: var(--muted); padding: 14px; font-size: 14px; }
+
+        /* Varie */
+        .det { margin: 0 0 12px 0; }
+        .det summary { color: var(--orange); font-weight: 700; cursor: pointer; }
+        .det.small summary { color: var(--muted); font-weight: 400; font-size: 12px; }
+        .det pre { font-size: 10px; white-space: pre-wrap; word-break: break-all; background: var(--field); padding: 8px; border-radius: 6px; color: var(--muted); }
+        .photo { width: 100%; margin-top: 8px; border-radius: 8px; }
+        .progress { background: var(--field); border-radius: 6px; height: 10px; overflow: hidden; margin: 8px 0; }
+        .progress-bar { background: var(--orange); height: 100%; width: 0%; transition: width 0.2s; }
+        .version-footer { font-size: 11px; color: #7f8899; text-align: center; margin-top: 24px; }
     </style>
 </head>
 <body>
 
-    <div class="app-header">⚖️ Tabulati Macello</div>
+    <div class="top-bar"><span class="top-title">⚖️ Tabulati Macello</span></div>
 
-    <div class="item-card">
-        <h3 style="margin-top:0; color:#1e3a8a;">📷 Nuovo tabulato</h3>
-        <p style="font-size:13px; color:#475569; margin-top:0;">Fotografa il tabulato con il foglio dritto, ben illuminato e senza ombre. Nella foto devono vedersi le righe dei capi e la parte in basso con peso partenza, peso arrivo e totali.</p>
-        <label class="btn btn-success" for="tab-photo">📷 Fotografa o scegli una foto</label>
-        <input type="file" id="tab-photo" accept="image/*" style="display:none;" onchange="tabHandlePhoto(this)">
-        <button class="btn btn-secondary" onclick="tabNewManual()">✍️ Inserisci i dati a mano</button>
-        <div id="tab-progress" style="display:none;">
-            <div id="tab-progress-text" style="font-size:13px; font-weight:bold; color:#7c3aed;"></div>
-            <div class="tab-progress"><div id="tab-progress-bar" class="tab-progress-bar"></div></div>
+    <div class="wrap">
+        <div class="card">
+            <div class="card-title">📷 Nuovo tabulato</div>
+            <p class="hint">Fotografa il tabulato con il foglio dritto, ben illuminato e senza ombre. Nella foto devono vedersi le righe dei capi e la parte in basso con peso partenza, peso arrivo e totali.</p>
+            <label class="btn" for="tab-photo" style="margin-bottom:0;">📷 Fotografa o scegli una foto</label>
+            <input type="file" id="tab-photo" accept="image/*" style="display:none;" onchange="tabHandlePhoto(this)">
+            <div id="tab-progress" style="display:none; margin-top:10px;">
+                <div id="tab-progress-text" style="font-size:14px; font-weight:600; color:var(--yellow);"></div>
+                <div class="progress"><div id="tab-progress-bar" class="progress-bar"></div></div>
+            </div>
         </div>
+
+        <div id="tab-editor" class="card" style="display:none;"></div>
+
+        <div class="card">
+            <div class="card-title">🗂️ Tabulati salvati (<span id="tab-count">0</span>)</div>
+            <div id="tab-list"></div>
+            <div class="grid-2" style="margin-top:12px;">
+                <button class="btn" style="margin-bottom:0;" onclick="tabCreatePdf(false)">📄 Crea PDF</button>
+                <button class="btn btn-secondary" style="margin-bottom:0;" onclick="tabCreatePdf(true)">👁️ Anteprima</button>
+            </div>
+            <button class="btn btn-danger" style="margin-top:12px; margin-bottom:0;" onclick="tabClearAll()">🗑️ Elimina tutti i tabulati salvati</button>
+        </div>
+
+        <div class="version-footer">RH_ULI Tabulati Macello - Versione 2.1.0</div>
     </div>
-
-    <div id="tab-editor" class="item-card" style="display:none;"></div>
-
-    <div class="item-card">
-        <h4 style="margin-top:0;">🗂️ Tabulati salvati (<span id="tab-count">0</span>)</h4>
-        <div class="db-table-wrapper">
-            <table class="db-table tab-list-table">
-                <thead><tr><th>Data</th><th>Capi</th><th>Partenza (kg)</th><th>Arrivo (kg)</th><th class="text-center">Azioni</th></tr></thead>
-                <tbody id="tab-list"></tbody>
-            </table>
-        </div>
-        <div class="grid-2" style="margin-top:12px;">
-            <button class="btn" style="margin-bottom:0;" onclick="tabCreatePdf(false)">📄 Crea e condividi PDF</button>
-            <button class="btn btn-secondary" style="margin-bottom:0;" onclick="tabCreatePdf(true)">👁️ Anteprima PDF</button>
-        </div>
-        <button class="btn-danger" style="margin-top:12px; width:100%; padding:10px;" onclick="tabClearAll()">🗑️ Elimina tutti i tabulati salvati</button>
-    </div>
-
-    <div class="version-footer">RH_ULI Tabulati Macello - Versione 2.0.0</div>
 
     <script>
 
         /* =====================================================================
-           MODULO TABULATI MACELLO (v1.4.0)
-           Foto del tabulato -> lettura automatica -> controllo -> PDF raccolta
+           RH_ULI Tabulati Macello v2.1.0
+           Foto del tabulato -> lettura automatica -> controllo (salvataggio automatico) -> PDF
            ===================================================================== */
         let tabSaved = [];          // tabulati salvati
-        let tabCurrent = null;      // tabulato in modifica
-        let tabPhotoUrl = null;     // foto del tabulato in modifica (solo a video, non salvata)
+        let tabCurrent = null;      // tabulato aperto nella schermata di controllo (è lo stesso oggetto salvato)
+        let tabPhotoUrl = null;     // foto del tabulato aperto (solo a video, non salvata)
+        let tabRawText = '';        // testo letto dalla foto (solo a video)
         const TAB_KEY = 'rh_tab_v1';
+
+        // ---------- Acquisizione foto ----------
+        async function tabHandlePhoto(input) {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            if (!window.Tesseract) { alert("Il lettore automatico non è stato caricato. Controlla di essere collegato a Internet e riapri l'app."); return; }
+            const box = document.getElementById('tab-progress');
+            const bar = document.getElementById('tab-progress-bar');
+            const txt = document.getElementById('tab-progress-text');
+            box.style.display = 'block'; bar.style.width = '0%'; txt.innerText = 'Preparo la foto...';
+            let worker = null;
+            try {
+                const prep = await tabPrepareImage(file);
+                txt.innerText = 'Carico il lettore (la prima volta può volerci un minuto)...';
+                worker = await Tesseract.createWorker('eng', 1, {
+                    logger: m => {
+                        if (m.status === 'recognizing text') {
+                            bar.style.width = Math.round(m.progress * 100) + '%';
+                            txt.innerText = 'Leggo il tabulato... ' + Math.round(m.progress * 100) + '%';
+                        }
+                    }
+                });
+                await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+                const out = await worker.recognize(prep.canvas);
+                await worker.terminate(); worker = null;
+                box.style.display = 'none';
+                const p = tabParseOcr(out.data.text);
+                if (p.rows.length === 0) {
+                    URL.revokeObjectURL(prep.url);
+                    alert("Non sono riuscito a leggere le righe dei capi. Rifai la foto più da vicino, con il foglio dritto e più luce.");
+                    return;
+                }
+                const rec = {
+                    id: Date.now(), data: '', nota: '',
+                    partenza: p.partenza, arrivo: p.arrivo, totM: p.totM, totC: p.totC, resa: p.resa,
+                    rows: p.rows
+                };
+                tabSaved.push(rec);
+                tabStore();
+                tabRenderList();
+                tabOpen(rec, prep.url, out.data.text);
+            } catch (e) {
+                if (worker) { try { await worker.terminate(); } catch (x) {} }
+                box.style.display = 'none';
+                alert("Errore durante la lettura: " + e.message + "\nControlla la connessione a Internet e riprova.");
+            }
+        }
+
+        // ---------- Schermata di controllo (salvataggio automatico) ----------
+        function tabOpen(rec, photoUrl, rawText) {
+            if (tabPhotoUrl && tabPhotoUrl !== photoUrl) URL.revokeObjectURL(tabPhotoUrl);
+            tabPhotoUrl = photoUrl || null;
+            tabRawText = rawText || '';
+            tabCurrent = rec;
+            tabRenderEditor();
+        }
+
+        function tabClose() {
+            tabCurrent = null;
+            if (tabPhotoUrl) { URL.revokeObjectURL(tabPhotoUrl); tabPhotoUrl = null; }
+            tabRawText = '';
+            tabRenderEditor();
+            tabRenderList();
+        }
+
+        function tabRenderEditor() {
+            const ed = document.getElementById('tab-editor');
+            if (!tabCurrent) { ed.style.display = 'none'; ed.innerHTML = ''; return; }
+            const t = tabCurrent;
+            const v = x => (x === null || x === undefined) ? '' : tabFmt(x, 2);
+            let rowsHtml = '';
+            t.rows.forEach((r, i) => {
+                rowsHtml += `
+                <div class="capo">
+                    <div class="capo-top">
+                        <span class="capo-n">${i + 1}</span>
+                        <input class="in" value="${tabEsc(r.clas)}" placeholder="CLAS" oninput="tabSetRow(${i},'clas',this.value)">
+                        <input class="in" value="${tabEsc(r.aur)}" placeholder="Auricolare" oninput="tabSetRow(${i},'aur',this.value)">
+                        <button class="icon-btn danger" onclick="tabDelRow(${i})" aria-label="Elimina riga">🗑️</button>
+                    </div>
+                    <div class="capo-bot">
+                        <label class="mini">PES_M (kg)<input class="in" inputmode="decimal" value="${v(r.m)}" oninput="tabSetRow(${i},'m',this.value)"></label>
+                        <label class="mini">PES_C (kg)<input id="tab-c-${i}" class="in${r.cGuess ? ' guess' : ''}" inputmode="decimal" value="${v(r.c)}" oninput="tabSetRow(${i},'c',this.value)"></label>
+                    </div>
+                    <div id="tab-chk-${i}" class="capo-chk"></div>
+                </div>`;
+            });
+            ed.innerHTML = `
+                <div class="card-title">🔎 Controlla i dati letti</div>
+                <p class="hint">Confronta i numeri con il foglio e correggi quelli sbagliati. Ogni modifica viene salvata subito. I controlli in fondo diventano verdi quando i dati tornano con i totali stampati.</p>
+                ${tabPhotoUrl ? `<details class="det"><summary>📷 Mostra la foto per il confronto</summary><img src="${tabPhotoUrl}" class="photo"></details>` : ''}
+                <div class="grid-2">
+                    <label class="fld">Data del tabulato<input type="date" class="in" value="${tabEsc(t.data)}" onchange="tabSetField('data',this.value)" oninput="tabSetField('data',this.value)"></label>
+                    <label class="fld">Nota (es. Bis)<input class="in" value="${tabEsc(t.nota)}" oninput="tabSetField('nota',this.value)"></label>
+                </div>
+                <div class="grid-3">
+                    <label class="fld">Peso partenza (kg)<input class="in" inputmode="decimal" value="${v(t.partenza)}" oninput="tabSetField('partenza',this.value)"></label>
+                    <label class="fld">Peso arrivo (kg)<input class="in" inputmode="decimal" value="${v(t.arrivo)}" oninput="tabSetField('arrivo',this.value)"></label>
+                    <label class="fld">Resa % stampata<input class="in" inputmode="decimal" value="${v(t.resa)}" oninput="tabSetField('resa',this.value)"></label>
+                </div>
+                <div class="grid-2">
+                    <label class="fld">Totale PES_M stampato<input class="in" inputmode="decimal" value="${v(t.totM)}" oninput="tabSetField('totM',this.value)"></label>
+                    <label class="fld">Totale PES_C stampato<input class="in" inputmode="decimal" value="${v(t.totC)}" oninput="tabSetField('totC',this.value)"></label>
+                </div>
+                <div class="section-title">Capi della partita</div>
+                ${rowsHtml}
+                <div id="tab-checks" class="checks"></div>
+                <button class="btn btn-secondary" onclick="tabClose()">✔️ Chiudi</button>
+                ${tabRawText ? `<details class="det small"><summary>Testo letto dalla foto (per controllo)</summary><pre>${tabEsc(tabRawText)}</pre></details>` : ''}
+            `;
+            ed.style.display = 'block';
+            tabUpdateChecks();
+            ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function tabSetField(f, val) {
+            if (!tabCurrent) return;
+            if (f === 'data' || f === 'nota') tabCurrent[f] = val.trim();
+            else tabCurrent[f] = tabNum(val);
+            tabStore();
+            tabUpdateChecks();
+            tabRenderList();
+        }
+        function tabSetRow(i, f, val) {
+            const r = tabCurrent.rows[i];
+            if (f === 'clas') r.clas = val.trim().toUpperCase();
+            else if (f === 'aur') r.aur = val.trim().toUpperCase().replace(/\s/g, '');
+            else {
+                r[f] = tabNum(val);
+                if (f === 'c') { r.cGuess = false; const el = document.getElementById('tab-c-' + i); if (el) el.classList.remove('guess'); }
+            }
+            tabStore();
+            tabUpdateChecks();
+        }
+        function tabDelRow(i) {
+            if (!confirm("Eliminare il capo n. " + (i + 1) + "?")) return;
+            tabCurrent.rows.splice(i, 1);
+            tabStore();
+            tabRenderEditor();
+            tabRenderList();
+        }
+
+        function tabUpdateChecks() {
+            const t = tabCurrent; if (!t) return;
+            t.rows.forEach((r, i) => {
+                const el = document.getElementById('tab-chk-' + i);
+                if (el) { const s = tabRowStatus(r); el.innerHTML = s.msg; el.className = 'capo-chk ' + (s.ok ? (s.warn ? 'warn' : 'ok') : 'ko'); }
+            });
+            const sumM = t.rows.reduce((a, r) => a + (r.m || 0), 0);
+            const sumC = t.rows.reduce((a, r) => a + (r.c || 0), 0);
+            const line = (ok, text) => `<div class="${ok === null ? 'warn' : (ok ? 'ok' : 'ko')}">${ok === null ? '⚠️' : (ok ? '✅' : '❌')} ${text}</div>`;
+            let h = `<div class="section-title">Controlli</div>`;
+            h += line(true, `Capi letti: ${t.rows.length}`);
+            h += t.totM === null ? line(null, `Somma PES_M: ${tabFmt(sumM)} kg (totale stampato non inserito)`)
+                : line(Math.abs(sumM - t.totM) < 0.005, `Somma PES_M: ${tabFmt(sumM)} kg – stampato: ${tabFmt(t.totM)} kg`);
+            h += t.totC === null ? line(null, `Somma PES_C: ${tabFmt(sumC)} kg (totale stampato non inserito)`)
+                : line(Math.abs(sumC - t.totC) < 0.005, `Somma PES_C: ${tabFmt(sumC)} kg – stampato: ${tabFmt(t.totC)} kg`);
+            const bad = t.rows.filter(r => !tabRowStatus(r).ok).length;
+            h += line(bad === 0, bad === 0 ? 'Tutte le righe sono coerenti (PES_C = PES_M − 2%)' : `${bad} righe da correggere`);
+            if (!t.data) h += line(null, 'Inserisci la data del tabulato');
+            if (t.partenza === null) h += line(null, 'Peso partenza non inserito: il peso vivo non potrà essere calcolato');
+            else if (sumC > 0) {
+                const resa = sumC / t.partenza * 100;
+                h += line(true, `Resa calcolata: ${tabFmt(resa)}%` + (t.resa !== null ? ` (stampata: ${tabFmt(t.resa)}%)` : ''));
+            }
+            const aurs = new Set(t.rows.map(r => r.aur).filter(a => a));
+            const dup = tabSaved.find(s => s.id !== t.id && s.rows.some(r => aurs.has(r.aur)));
+            if (dup) h += line(false, `Alcuni capi sono già nel tabulato del ${tabEsc(tabTitle(dup))}: forse è un doppione`);
+            document.getElementById('tab-checks').innerHTML = h;
+        }
+
+        // ---------- Elenco tabulati salvati ----------
+        function tabRenderList() {
+            const box = document.getElementById('tab-list');
+            document.getElementById('tab-count').innerText = tabSaved.length;
+            if (tabSaved.length === 0) {
+                box.innerHTML = `<div class="empty">Nessun tabulato salvato.</div>`;
+                return;
+            }
+            box.innerHTML = tabSorted(tabSaved).map(t => {
+                const bad = t.rows.some(r => !tabRowStatus(r).ok);
+                const sumM = t.rows.reduce((a, r) => a + (r.m || 0), 0), sumC = t.rows.reduce((a, r) => a + (r.c || 0), 0);
+                const totOk = (t.totM === null || Math.abs(sumM - t.totM) < 0.005) && (t.totC === null || Math.abs(sumC - t.totC) < 0.005);
+                const badge = (bad || !totOk) ? '<span class="badge ko-b">Da controllare</span>' : '<span class="badge ok-b">OK</span>';
+                const open = tabCurrent && tabCurrent.id === t.id ? ' open' : '';
+                return `<div class="list-item${open}">
+                    <div class="li-main" onclick="tabEdit(${t.id})">
+                        <div class="li-title">${tabEsc(tabTitle(t))} ${badge}</div>
+                        <div class="li-sub">${t.rows.length} ${t.rows.length === 1 ? 'capo' : 'capi'} · partenza ${t.partenza === null ? '–' : tabFmt(t.partenza)} kg · arrivo ${t.arrivo === null ? '–' : tabFmt(t.arrivo)} kg</div>
+                    </div>
+                    <button class="icon-btn" onclick="tabEdit(${t.id})" aria-label="Modifica">✏️</button>
+                    <button class="icon-btn danger" onclick="tabDelete(${t.id})" aria-label="Elimina">🗑️</button>
+                </div>`;
+            }).join('');
+        }
+
+        function tabEdit(id) {
+            const t = tabSaved.find(s => s.id === id); if (!t) return;
+            tabOpen(t, null, '');
+        }
+        function tabDelete(id) {
+            const t = tabSaved.find(s => s.id === id); if (!t) return;
+            if (!confirm(`Eliminare il tabulato del ${tabTitle(t)}?`)) return;
+            tabSaved = tabSaved.filter(s => s.id !== id); tabStore();
+            if (tabCurrent && tabCurrent.id === id) tabClose(); else tabRenderList();
+        }
+        function tabClearAll() {
+            if (tabSaved.length === 0) return;
+            if (!confirm("Eliminare TUTTI i tabulati salvati?\n\nL'operazione non si può annullare.")) return;
+            tabSaved = []; tabStore(); tabClose();
+        }
+
 
         function tabLoad() {
             try { const s = localStorage.getItem(TAB_KEY); if (s) tabSaved = JSON.parse(s) || []; } catch (e) { tabSaved = []; }
         }
+
         function tabStore() {
             try { localStorage.setItem(TAB_KEY, JSON.stringify(tabSaved)); } catch (e) { alert("Impossibile salvare in memoria: " + e.message); }
         }
 
-        // ---------- Formattazione numeri all'italiana ----------
         function tabFmt(x, d) {
             if (d === undefined) d = 2;
             if (x === null || x === undefined || x === '' || isNaN(x)) return '';
@@ -119,7 +366,9 @@
             const int = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
             return (neg ? '-' : '') + int + (d > 0 ? ',' + parts[1] : '');
         }
+
         function tabFmtI(x) { return (Math.round(x) === x) ? tabFmt(x, 0) : tabFmt(x, 2); }
+
         function tabNum(v) {
             if (v === null || v === undefined) return null;
             let s = String(v).trim().replace(/\s/g, '');
@@ -128,21 +377,24 @@
             const n = parseFloat(s);
             return isNaN(n) ? null : n;
         }
+
         function tabDateIt(iso) {
             if (!iso) return '';
             const p = iso.split('-');
             return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
         }
+
         function tabTitle(t) {
             const d = t.data ? tabDateIt(t.data) : 'Senza data';
             return t.nota ? `${d} ${t.nota}` : d;
         }
+
         function tabEsc(s) {
             return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }
-        function tabExpectedC(m) { return Math.floor((m * 98) / 100); } // peso a freddo = peso a caldo - 2%, troncato
 
-        // ---------- Preparazione della foto per la lettura ----------
+        function tabExpectedC(m) { return Math.floor((m * 98) / 100); }
+
         function tabPrepareImage(file) {
             return new Promise((resolve, reject) => {
                 const url = URL.createObjectURL(file);
@@ -190,7 +442,6 @@
             });
         }
 
-        // ---------- Interpretazione del testo letto ----------
         function tabFixDigits(line) {
             let prev;
             do {
@@ -199,12 +450,14 @@
             } while (line !== prev);
             return line;
         }
+
         function tabFindNums(s) {
             const re = /(\d{2,5})\s?[,.]\s?(\d{2})(?!\d)/g;
             const out = []; let m;
             while ((m = re.exec(s)) !== null) out.push(parseFloat(m[1] + '.' + m[2]));
             return out;
         }
+
         function tabParseOcr(text) {
             const res = { rows: [], partenza: null, arrivo: null, totM: null, totC: null, resa: null };
             const lines = text.split(/\r?\n/);
@@ -266,131 +519,6 @@
             return res;
         }
 
-        // ---------- Acquisizione foto ----------
-        async function tabHandlePhoto(input) {
-            const file = input.files && input.files[0];
-            input.value = '';
-            if (!file) return;
-            if (!window.Tesseract) { alert("Il lettore automatico non è stato caricato. Controlla di essere collegato a Internet e riapri l'app."); return; }
-            const box = document.getElementById('tab-progress');
-            const bar = document.getElementById('tab-progress-bar');
-            const txt = document.getElementById('tab-progress-text');
-            box.style.display = 'block'; bar.style.width = '0%'; txt.innerText = 'Preparo la foto...';
-            let worker = null;
-            try {
-                const prep = await tabPrepareImage(file);
-                if (tabPhotoUrl) URL.revokeObjectURL(tabPhotoUrl);
-                tabPhotoUrl = prep.url;
-                txt.innerText = 'Carico il lettore (la prima volta può volerci un minuto)...';
-                worker = await Tesseract.createWorker('eng', 1, {
-                    logger: m => {
-                        if (m.status === 'recognizing text') {
-                            bar.style.width = Math.round(m.progress * 100) + '%';
-                            txt.innerText = 'Leggo il tabulato... ' + Math.round(m.progress * 100) + '%';
-                        }
-                    }
-                });
-                await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
-                const out = await worker.recognize(prep.canvas);
-                await worker.terminate(); worker = null;
-                const p = tabParseOcr(out.data.text);
-                tabCurrent = {
-                    id: null, data: '', nota: '',
-                    partenza: p.partenza, arrivo: p.arrivo, totM: p.totM, totC: p.totC, resa: p.resa,
-                    rows: p.rows, rawText: out.data.text
-                };
-                box.style.display = 'none';
-                tabRenderEditor();
-                if (p.rows.length === 0) alert("Non sono riuscito a leggere le righe dei capi. Prova a rifare la foto più da vicino e con più luce, oppure inserisci i dati a mano.");
-            } catch (e) {
-                if (worker) { try { await worker.terminate(); } catch (x) {} }
-                box.style.display = 'none';
-                alert("Errore durante la lettura: " + e.message + "\nControlla la connessione a Internet e riprova.");
-            }
-        }
-
-        function tabNewManual() {
-            if (tabPhotoUrl) { URL.revokeObjectURL(tabPhotoUrl); tabPhotoUrl = null; }
-            tabCurrent = { id: null, data: '', nota: '', partenza: null, arrivo: null, totM: null, totC: null, resa: null, rows: [{ clas: '', aur: '', m: null, c: null, cGuess: false }], rawText: '' };
-            tabRenderEditor();
-        }
-
-        // ---------- Schermata di controllo e correzione ----------
-        function tabRenderEditor() {
-            const ed = document.getElementById('tab-editor');
-            if (!tabCurrent) { ed.style.display = 'none'; ed.innerHTML = ''; return; }
-            const t = tabCurrent;
-            let rowsHtml = '';
-            t.rows.forEach((r, i) => {
-                rowsHtml += `<tr>
-                    <td style="text-align:center;color:#64748b;">${i + 1}</td>
-                    <td><input class="tab-in" value="${tabEsc(r.clas)}" oninput="tabSetRow(${i},'clas',this.value)" style="min-width:52px;"></td>
-                    <td><input class="tab-in" value="${tabEsc(r.aur)}" oninput="tabSetRow(${i},'aur',this.value)" style="min-width:120px;"></td>
-                    <td><input class="tab-in" inputmode="decimal" value="${tabEsc(r.m === null ? '' : tabFmt(r.m, 2))}" oninput="tabSetRow(${i},'m',this.value)" style="min-width:70px;"></td>
-                    <td><input id="tab-c-${i}" class="tab-in${r.cGuess ? ' tab-guess' : ''}" inputmode="decimal" value="${tabEsc(r.c === null ? '' : tabFmt(r.c, 2))}" oninput="tabSetRow(${i},'c',this.value)" style="min-width:70px;"></td>
-                    <td id="tab-chk-${i}" style="font-size:12px;min-width:90px;"></td>
-                    <td style="text-align:center;"><button class="btn-danger" onclick="tabDelRow(${i})">🗑️</button></td>
-                </tr>`;
-            });
-            ed.innerHTML = `
-                <h3 style="margin-top:0;color:#1e3a8a;">${t.id ? '✏️ Modifica tabulato' : '🔎 Controlla i dati letti'}</h3>
-                <p style="font-size:13px;color:#475569;margin-top:0;">Confronta i numeri con il foglio e correggi quelli sbagliati. I controlli in fondo diventano verdi quando i dati tornano con i totali stampati.</p>
-                ${tabPhotoUrl ? `<details style="margin-bottom:10px;"><summary style="font-weight:bold;color:#2563eb;cursor:pointer;">📷 Mostra la foto per il confronto</summary><img src="${tabPhotoUrl}" style="width:100%;margin-top:8px;border-radius:8px;border:1px solid #cbd5e1;"></details>` : ''}
-                <div class="grid-2">
-                    <div class="form-group"><label>Data del tabulato</label><input type="date" class="form-input" value="${tabEsc(t.data)}" oninput="tabSetField('data',this.value)"></div>
-                    <div class="form-group"><label>Nota (es. Bis)</label><input class="form-input" value="${tabEsc(t.nota)}" oninput="tabSetField('nota',this.value)"></div>
-                </div>
-                <div class="grid-3">
-                    <div class="form-group"><label>Peso partenza partita (kg)</label><input class="form-input" inputmode="decimal" value="${tabEsc(t.partenza === null ? '' : tabFmt(t.partenza, 2))}" oninput="tabSetField('partenza',this.value)"></div>
-                    <div class="form-group"><label>Peso arrivo (kg)</label><input class="form-input" inputmode="decimal" value="${tabEsc(t.arrivo === null ? '' : tabFmt(t.arrivo, 2))}" oninput="tabSetField('arrivo',this.value)"></div>
-                    <div class="form-group"><label>Resa % stampata</label><input class="form-input" inputmode="decimal" value="${tabEsc(t.resa === null ? '' : tabFmt(t.resa, 2))}" oninput="tabSetField('resa',this.value)"></div>
-                </div>
-                <div class="grid-2">
-                    <div class="form-group"><label>Totale PES_M stampato (kg)</label><input class="form-input" inputmode="decimal" value="${tabEsc(t.totM === null ? '' : tabFmt(t.totM, 2))}" oninput="tabSetField('totM',this.value)"></div>
-                    <div class="form-group"><label>Totale PES_C stampato (kg)</label><input class="form-input" inputmode="decimal" value="${tabEsc(t.totC === null ? '' : tabFmt(t.totC, 2))}" oninput="tabSetField('totC',this.value)"></div>
-                </div>
-                <div class="section-title">Capi della partita</div>
-                <div class="db-table-wrapper">
-                    <table class="db-table tab-table">
-                        <thead><tr><th>#</th><th>CLAS</th><th>Auricolare</th><th>PES_M</th><th>PES_C</th><th>Controllo</th><th></th></tr></thead>
-                        <tbody>${rowsHtml}</tbody>
-                    </table>
-                </div>
-                <button class="btn btn-secondary" style="margin-top:8px;" onclick="tabAddRow()">➕ Aggiungi un capo</button>
-                <div id="tab-checks" class="tab-checks"></div>
-                <div class="grid-2" style="margin-top:10px;">
-                    <button class="btn btn-success" style="margin-bottom:0;" onclick="tabSaveCurrent()">💾 Salva tabulato</button>
-                    <button class="btn btn-secondary" style="margin-bottom:0;" onclick="tabCancel()">Annulla</button>
-                </div>
-                ${t.rawText ? `<details style="margin-top:10px;"><summary style="font-size:12px;color:#64748b;cursor:pointer;">Testo letto dalla foto (per controllo)</summary><pre style="font-size:10px;white-space:pre-wrap;background:#f8fafc;padding:8px;border-radius:6px;">${tabEsc(t.rawText)}</pre></details>` : ''}
-            `;
-            ed.style.display = 'block';
-            tabUpdateChecks();
-            ed.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-
-        function tabSetField(f, v) {
-            if (!tabCurrent) return;
-            if (f === 'data' || f === 'nota') tabCurrent[f] = v.trim();
-            else tabCurrent[f] = tabNum(v);
-            tabUpdateChecks();
-        }
-        function tabSetRow(i, f, v) {
-            const r = tabCurrent.rows[i];
-            if (f === 'clas') r.clas = v.trim().toUpperCase();
-            else if (f === 'aur') r.aur = v.trim().toUpperCase().replace(/\s/g, '');
-            else {
-                r[f] = tabNum(v);
-                if (f === 'c') { r.cGuess = false; const el = document.getElementById('tab-c-' + i); if (el) el.classList.remove('tab-guess'); }
-            }
-            tabUpdateChecks();
-        }
-        function tabAddRow() { tabCurrent.rows.push({ clas: '', aur: '', m: null, c: null, cGuess: false }); tabRenderEditor(); }
-        function tabDelRow(i) {
-            if (!confirm("Eliminare la riga " + (i + 1) + "?")) return;
-            tabCurrent.rows.splice(i, 1); tabRenderEditor();
-        }
-
         function tabRowStatus(r) {
             if (r.m === null || r.c === null) return { ok: false, msg: '❌ Manca un peso' };
             const exp = tabExpectedC(r.m);
@@ -398,70 +526,6 @@
             if (!/^FR\d{10}$/.test(r.aur)) return { ok: true, warn: true, msg: '⚠️ Controlla l\'auricolare' };
             if (r.cGuess) return { ok: true, warn: true, msg: '🟠 PES_C ricavato, controlla' };
             return { ok: true, msg: '✅' };
-        }
-
-        function tabUpdateChecks() {
-            const t = tabCurrent; if (!t) return;
-            t.rows.forEach((r, i) => {
-                const el = document.getElementById('tab-chk-' + i);
-                if (el) { const s = tabRowStatus(r); el.innerHTML = s.msg; el.className = s.ok ? (s.warn ? 'warn' : 'ok') : 'ko'; }
-            });
-            const sumM = t.rows.reduce((a, r) => a + (r.m || 0), 0);
-            const sumC = t.rows.reduce((a, r) => a + (r.c || 0), 0);
-            const line = (ok, text) => `<div class="${ok === null ? 'warn' : (ok ? 'ok' : 'ko')}">${ok === null ? '⚠️' : (ok ? '✅' : '❌')} ${text}</div>`;
-            let h = `<div class="section-title">Controlli</div>`;
-            h += line(true, `Capi letti: ${t.rows.length}`);
-            h += t.totM === null ? line(null, `Somma PES_M: ${tabFmt(sumM)} kg (totale stampato non inserito)`)
-                : line(Math.abs(sumM - t.totM) < 0.005, `Somma PES_M: ${tabFmt(sumM)} kg – stampato: ${tabFmt(t.totM)} kg`);
-            h += t.totC === null ? line(null, `Somma PES_C: ${tabFmt(sumC)} kg (totale stampato non inserito)`)
-                : line(Math.abs(sumC - t.totC) < 0.005, `Somma PES_C: ${tabFmt(sumC)} kg – stampato: ${tabFmt(t.totC)} kg`);
-            const bad = t.rows.filter(r => !tabRowStatus(r).ok).length;
-            h += line(bad === 0, bad === 0 ? 'Tutte le righe sono coerenti (PES_C = PES_M − 2%)' : `${bad} righe da correggere`);
-            if (t.partenza === null) h += line(null, 'Peso partenza non inserito: il peso vivo non potrà essere calcolato');
-            else if (sumC > 0) {
-                const resa = sumC / t.partenza * 100;
-                h += line(true, `Resa calcolata: ${tabFmt(resa)}%` + (t.resa !== null ? ` (stampata: ${tabFmt(t.resa)}%)` : ''));
-            }
-            document.getElementById('tab-checks').innerHTML = h;
-        }
-
-        function tabSaveCurrent() {
-            const t = tabCurrent; if (!t) return;
-            t.rows = t.rows.filter(r => r.clas || r.aur || r.m !== null || r.c !== null);
-            if (t.rows.length === 0) { alert("Non c'è nessun capo da salvare."); tabRenderEditor(); return; }
-            const sumM = t.rows.reduce((a, r) => a + (r.m || 0), 0);
-            const sumC = t.rows.reduce((a, r) => a + (r.c || 0), 0);
-            const problems = [];
-            if (t.rows.some(r => !tabRowStatus(r).ok)) problems.push("- alcune righe non sono coerenti o hanno pesi mancanti");
-            if (t.totM !== null && Math.abs(sumM - t.totM) >= 0.005) problems.push("- la somma PES_M non coincide con il totale stampato");
-            if (t.totC !== null && Math.abs(sumC - t.totC) >= 0.005) problems.push("- la somma PES_C non coincide con il totale stampato");
-            if (!t.data) problems.push("- manca la data del tabulato");
-            if (problems.length && !confirm("Attenzione:\n" + problems.join("\n") + "\n\nVuoi salvare lo stesso?")) return;
-            if (!t.id) {
-                const aurs = new Set(t.rows.map(r => r.aur).filter(a => a));
-                const dup = tabSaved.find(s => s.rows.some(r => aurs.has(r.aur)));
-                if (dup && !confirm(`Alcuni capi sono già presenti nel tabulato del ${tabTitle(dup)}.\nForse lo hai già salvato. Vuoi salvarlo lo stesso?`)) return;
-            }
-            const rec = {
-                id: t.id || Date.now(), data: t.data, nota: t.nota,
-                partenza: t.partenza, arrivo: t.arrivo, totM: t.totM, totC: t.totC, resa: t.resa,
-                rows: t.rows.map(r => ({ clas: r.clas, aur: r.aur, m: r.m, c: r.c }))
-            };
-            const idx = tabSaved.findIndex(s => s.id === rec.id);
-            if (idx >= 0) tabSaved[idx] = rec; else tabSaved.push(rec);
-            tabStore();
-            tabCurrent = null;
-            if (tabPhotoUrl) { URL.revokeObjectURL(tabPhotoUrl); tabPhotoUrl = null; }
-            tabRenderEditor();
-            tabRenderList();
-            alert("Tabulato salvato! Ora puoi fotografare il prossimo oppure creare il PDF.");
-        }
-
-        function tabCancel() {
-            if (!confirm("Annullare? I dati non salvati andranno persi.")) return;
-            tabCurrent = null;
-            if (tabPhotoUrl) { URL.revokeObjectURL(tabPhotoUrl); tabPhotoUrl = null; }
-            tabRenderEditor();
         }
 
         function tabSorted(list) {
@@ -473,43 +537,6 @@
             });
         }
 
-        function tabRenderList() {
-            const box = document.getElementById('tab-list');
-            document.getElementById('tab-count').innerText = tabSaved.length;
-            if (tabSaved.length === 0) {
-                box.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:15px;color:#64748b;">Nessun tabulato salvato.</td></tr>`;
-                return;
-            }
-            box.innerHTML = '';
-            tabSorted(tabSaved).forEach(t => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `<td><strong>${tabEsc(tabTitle(t))}</strong></td><td>${t.rows.length}</td>
-                    <td>${t.partenza === null ? '–' : tabFmt(t.partenza)}</td><td>${t.arrivo === null ? '–' : tabFmt(t.arrivo)}</td>
-                    <td class="text-center" style="white-space:nowrap;"><button class="btn-edit" onclick="tabEdit(${t.id})">✏️</button> <button class="btn-danger" onclick="tabDelete(${t.id})">🗑️</button></td>`;
-                box.appendChild(tr);
-            });
-        }
-
-        function tabEdit(id) {
-            const t = tabSaved.find(s => s.id === id); if (!t) return;
-            if (tabPhotoUrl) { URL.revokeObjectURL(tabPhotoUrl); tabPhotoUrl = null; }
-            tabCurrent = JSON.parse(JSON.stringify(t));
-            tabCurrent.rows.forEach(r => r.cGuess = false);
-            tabCurrent.rawText = '';
-            tabRenderEditor();
-        }
-        function tabDelete(id) {
-            const t = tabSaved.find(s => s.id === id); if (!t) return;
-            if (!confirm(`Eliminare il tabulato del ${tabTitle(t)}?`)) return;
-            tabSaved = tabSaved.filter(s => s.id !== id); tabStore(); tabRenderList();
-        }
-        function tabClearAll() {
-            if (tabSaved.length === 0) return;
-            if (!confirm("Eliminare TUTTI i tabulati salvati?\n\nL'operazione non si può annullare.")) return;
-            tabSaved = []; tabStore(); tabRenderList();
-        }
-
-        // ---------- Creazione del PDF ----------
         function tabBuildPdf(JsPDF, list) {
             const tabs = tabSorted(list);
             const doc = new JsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
