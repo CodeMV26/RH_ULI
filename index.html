@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#1c212a">
-    <title>RH_ULI Tabulati Macello v2.1.0</title>
+    <title>RH_ULI Tabulati Macello v2.2.0</title>
     <!-- Librerie esterne: lettura delle foto (Tesseract) e creazione PDF (jsPDF) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -52,6 +52,7 @@
         .in { display: block; width: 100%; min-width: 0; max-width: 100%; margin-top: 4px; padding: 10px 8px; font-size: 16px; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; -webkit-appearance: none; appearance: none; }
         .in:focus { outline: none; border-color: var(--orange); }
         .in.guess { border-color: var(--warn); background: #4a3f24; }
+        .in.missing { border: 2px solid var(--ko); background: #4a2c33; }
         input[type="date"].in { min-height: 44px; line-height: 22px; }
         input[type="date"]::-webkit-date-and-time-value { text-align: left; }
         ::placeholder { color: #7f8899; }
@@ -122,13 +123,13 @@
             <button class="btn btn-danger" style="margin-top:12px; margin-bottom:0;" onclick="tabClearAll()">🗑️ Elimina tutti i tabulati salvati</button>
         </div>
 
-        <div class="version-footer">RH_ULI Tabulati Macello - Versione 2.1.0</div>
+        <div class="version-footer">RH_ULI Tabulati Macello - Versione 2.2.0</div>
     </div>
 
     <script>
 
         /* =====================================================================
-           RH_ULI Tabulati Macello v2.1.0
+           RH_ULI Tabulati Macello v2.2.0
            Foto del tabulato -> lettura automatica -> controllo (salvataggio automatico) -> PDF
            ===================================================================== */
         let tabSaved = [];          // tabulati salvati
@@ -233,8 +234,8 @@
                     <label class="fld">Nota (es. Bis)<input class="in" value="${tabEsc(t.nota)}" oninput="tabSetField('nota',this.value)"></label>
                 </div>
                 <div class="grid-3">
-                    <label class="fld">Peso partenza (kg)<input class="in" inputmode="decimal" value="${v(t.partenza)}" oninput="tabSetField('partenza',this.value)"></label>
-                    <label class="fld">Peso arrivo (kg)<input class="in" inputmode="decimal" value="${v(t.arrivo)}" oninput="tabSetField('arrivo',this.value)"></label>
+                    <label class="fld">Peso partenza (kg)<input id="tab-f-partenza" class="in${t.partenza === null ? ' missing' : ''}" inputmode="decimal" value="${v(t.partenza)}" oninput="tabSetField('partenza',this.value)"></label>
+                    <label class="fld">Peso arrivo (kg)<input id="tab-f-arrivo" class="in${t.arrivo === null ? ' missing' : ''}" inputmode="decimal" value="${v(t.arrivo)}" oninput="tabSetField('arrivo',this.value)"></label>
                     <label class="fld">Resa % stampata<input class="in" inputmode="decimal" value="${v(t.resa)}" oninput="tabSetField('resa',this.value)"></label>
                 </div>
                 <div class="grid-2">
@@ -256,6 +257,8 @@
             if (!tabCurrent) return;
             if (f === 'data' || f === 'nota') tabCurrent[f] = val.trim();
             else tabCurrent[f] = tabNum(val);
+            const el = document.getElementById('tab-f-' + f);
+            if (el) el.classList.toggle('missing', tabCurrent[f] === null);
             tabStore();
             tabUpdateChecks();
             tabRenderList();
@@ -297,7 +300,8 @@
             const bad = t.rows.filter(r => !tabRowStatus(r).ok).length;
             h += line(bad === 0, bad === 0 ? 'Tutte le righe sono coerenti (PES_C = PES_M − 2%)' : `${bad} righe da correggere`);
             if (!t.data) h += line(null, 'Inserisci la data del tabulato');
-            if (t.partenza === null) h += line(null, 'Peso partenza non inserito: il peso vivo non potrà essere calcolato');
+            if (t.partenza === null) h += line(false, 'Peso partenza mancante: scrivilo nel campo rosso in alto, altrimenti il peso vivo alla partenza non si può calcolare');
+            if (t.arrivo === null) h += line(false, 'Peso arrivo mancante: scrivilo nel campo rosso in alto, altrimenti il peso vivo all\'arrivo non si può calcolare');
             else if (sumC > 0) {
                 const resa = sumC / t.partenza * 100;
                 h += line(true, `Resa calcolata: ${tabFmt(resa)}%` + (t.resa !== null ? ` (stampata: ${tabFmt(t.resa)}%)` : ''));
@@ -320,7 +324,7 @@
                 const bad = t.rows.some(r => !tabRowStatus(r).ok);
                 const sumM = t.rows.reduce((a, r) => a + (r.m || 0), 0), sumC = t.rows.reduce((a, r) => a + (r.c || 0), 0);
                 const totOk = (t.totM === null || Math.abs(sumM - t.totM) < 0.005) && (t.totC === null || Math.abs(sumC - t.totC) < 0.005);
-                const badge = (bad || !totOk) ? '<span class="badge ko-b">Da controllare</span>' : '<span class="badge ok-b">OK</span>';
+                const badge = (bad || !totOk || t.partenza === null || t.arrivo === null) ? '<span class="badge ko-b">Da controllare</span>' : '<span class="badge ok-b">OK</span>';
                 const open = tabCurrent && tabCurrent.id === t.id ? ' open' : '';
                 return `<div class="list-item${open}">
                     <div class="li-main" onclick="tabEdit(${t.id})">
@@ -466,10 +470,11 @@
             for (let raw of lines) {
                 const line = tabFixDigits(raw);
                 const up = line.toUpperCase();
-                if (/PARTENZA/.test(up)) { const n = tabFindNums(line); if (n.length) res.partenza = n[n.length - 1]; summary = true; continue; }
-                if (/ARRIVO/.test(up)) { const n = tabFindNums(line); if (n.length) res.arrivo = n[n.length - 1]; summary = true; continue; }
+                if (/P.?RT.?NZ|PARTITA/.test(up)) { const n = tabFindNums(line); if (n.length) res.partenza = n[n.length - 1]; summary = true; continue; }
+                if (/ARR.?VO|RRIVO|ARRIV/.test(up)) { const n = tabFindNums(line); if (n.length) res.arrivo = n[n.length - 1]; summary = true; continue; }
                 if (/RESA/.test(up)) { const n = tabFindNums(line); if (n.length) res.resa = n[n.length - 1]; summary = true; continue; }
-                if (/CALO|INCIDENZA|TRASPORTO/.test(up)) { summary = true; continue; }
+                if (/CALO|UNITAR|INCIDENZA|TRASPORTO/.test(up)) { summary = true; continue; }
+                if (/PESO|PES0/.test(up) && res.partenza === null) { const n = tabFindNums(line); if (n.length && n[n.length - 1] >= 200) { res.partenza = n[n.length - 1]; summary = true; continue; } }
                 if (/P\s?\.?\s?M\s?\.?\s?[:;]/.test(up)) {
                     const n = tabFindNums(line);
                     if (n.length >= 2) { res.totM = n[0]; res.totC = n[1]; }
@@ -641,6 +646,8 @@
         async function tabCreatePdf(preview) {
             if (tabSaved.length === 0) { alert("Non ci sono tabulati salvati."); return; }
             if (!window.jspdf || !window.jspdf.jsPDF) { alert("Il generatore di PDF non è stato caricato. Controlla la connessione a Internet e riapri l'app."); return; }
+            const noW = tabSorted(tabSaved).filter(t => t.partenza === null || t.arrivo === null);
+            if (noW.length && !preview && !confirm("Attenzione: in questi tabulati manca il peso partenza o il peso arrivo, quindi nel PDF i relativi calcoli resteranno vuoti:\n\n" + noW.map(t => '- ' + tabTitle(t)).join('\n') + "\n\nPer correggere tocca Annulla, apri il tabulato con ✏️ e scrivi il peso mancante.\nVuoi creare il PDF lo stesso?")) return;
             const name = 'Raccolta tabulati peso vivo stimato.pdf';
             let doc;
             try { doc = tabBuildPdf(window.jspdf.jsPDF, tabSaved); }
